@@ -137,4 +137,530 @@
       <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
         <div onclick="navigateTo('search')" class="card-soft p-6 cursor-pointer hover:border-sky-400 transition group">
           <div class="w-12 h-12 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center mb-4 group-hover:scale-110 transition">
-            <i data-lucide="search-check" class="w-6 h
+            <i data-lucide="search-check" class="w-6 h-6"></i>
+          </div>
+          <h3 class="font-bold text-lg text-slate-900 mb-1.5">1. 의약품명 · 설명서 검색</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            타이레놀, 이지엔6, 혈압약 등 약 이름을 입력하거나 설명서 문장을 붙여넣으면 즉시 쉬운 설명을 생성합니다.
+          </p>
+        </div>
+
+        <div onclick="navigateTo('ocr')" class="card-soft p-6 cursor-pointer hover:border-teal-400 transition group">
+          <div class="w-12 h-12 rounded-2xl bg-teal-100 text-teal-700 flex items-center justify-center mb-4 group-hover:scale-110 transition">
+            <i data-lucide="scan-text" class="w-6 h-6"></i>
+          </div>
+          <h3 class="font-bold text-lg text-slate-900 mb-1.5">2. 사진 업로드 OCR 인식</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            직접 타이핑할 필요 없이 약 봉투나 설명서 사진을 올리면 인공지능 OCR이 글자를 읽어 자동으로 분석합니다.
+          </p>
+        </div>
+
+        <div onclick="navigateTo('compare')" class="card-soft p-6 cursor-pointer hover:border-indigo-400 transition group">
+          <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center mb-4 group-hover:scale-110 transition">
+            <i data-lucide="book-open-check" class="w-6 h-6"></i>
+          </div>
+          <h3 class="font-bold text-lg text-slate-900 mb-1.5">3. 원문 비교 & 용어 풀이</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            식약처 공식 원문과 AI 쉬운 설명을 나란히 비교하고, '경구 투여', '금기' 같은 전문 용어를 클릭해 뜻을 확인하세요.
+          </p>
+        </div>
+      </div>
+
+      <!-- 자주 찾는 의약품 빠른 체험 -->
+      <div class="card-soft p-6">
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="zap" class="w-5 h-5 text-amber-500"></i>
+              자주 찾는 의약품 바로 확인하기
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">아래 약품을 누르면 식약처 데이터 기반 AI 쉬운 설명 결과를 바로 체험할 수 있습니다.</p>
+          </div>
+          <button onclick="toggleShowAllQuickMedicines()" id="btn-toggle-all-medicines" class="text-xs font-bold text-sky-700 hover:text-sky-800 px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 transition">
+            등록된 전체 의약품 더 보기
+          </button>
+        </div>
+        <div id="quick-medicines-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <!-- JS로 렌더링 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 2. 의약품 검색 & 텍스트 입력 뷰 -->
+    <!-- ========================================== -->
+    <section id="view-search" class="view-panel hidden space-y-6">
+      <div class="max-w-3xl mx-auto space-y-6">
+        <div class="text-center space-y-2">
+          <h2 class="text-2xl font-black text-slate-900">의약품 검색 및 설명서 직접 입력</h2>
+          <p class="text-sm text-slate-600">약품명을 검색하거나, 이해하기 어려운 설명서 문장을 그대로 붙여넣어 주세요.</p>
+        </div>
+
+        <!-- 입력 모드 선택 탭 -->
+        <div class="card-soft overflow-hidden">
+          <div class="flex border-b border-slate-200 bg-slate-50">
+            <button onclick="switchSearchTab('name')" id="btn-tab-search-name" class="flex-1 py-3.5 text-sm font-bold text-sky-700 border-b-2 border-sky-600 bg-white">
+              의약품 이름 · 증상으로 검색
+            </button>
+            <button onclick="switchSearchTab('text')" id="btn-tab-search-text" class="flex-1 py-3.5 text-sm font-semibold text-slate-500 hover:text-slate-800">
+              설명서 문장 직접 붙여넣기
+            </button>
+          </div>
+
+          <!-- 탭 A: 의약품명 검색 -->
+          <div id="section-search-name" class="p-6 space-y-4">
+            <div class="relative">
+              <label for="input-medicine-name" class="block text-sm font-bold text-slate-700 mb-1.5">의약품 명칭 또는 증상 키워드</label>
+              <div class="flex gap-2">
+                <div class="relative flex-1">
+                  <input
+                    type="text"
+                    id="input-medicine-name"
+                    oninput="handleNameSearchInput(this.value)"
+                    onkeydown="if(event.key==='Enter') executeSearch()"
+                    placeholder="예: 타이레놀, 이지엔6, 두통, 위염, 알레르기..."
+                    class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 outline-none text-base"
+                  />
+                  <i data-lucide="search" class="w-5 h-5 text-slate-400 absolute left-3.5 top-3.5"></i>
+                </div>
+                <button onclick="executeSearch()" class="px-6 py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm sm:text-base shadow-sm transition shrink-0">
+                  검색
+                </button>
+              </div>
+
+              <!-- 자동완성 드롭다운 -->
+              <div id="autocomplete-list" class="hidden mt-1 bg-white border border-slate-200 rounded-xl shadow-lg divide-y divide-slate-100 max-h-64 overflow-y-auto z-20">
+              </div>
+            </div>
+
+            <!-- 추천 검색 태그 -->
+            <div class="pt-2">
+              <span class="text-xs font-semibold text-slate-500 mr-2">추천 검색어:</span>
+              <div class="inline-flex flex-wrap gap-1.5 mt-1">
+                <button onclick="selectQuickSearch('타이레놀')" class="tag-chip">타이레놀</button>
+                <button onclick="selectQuickSearch('이지엔6')" class="tag-chip">이지엔6애니</button>
+                <button onclick="selectQuickSearch('게보린')" class="tag-chip">게보린</button>
+                <button onclick="selectQuickSearch('판피린')" class="tag-chip">판피린</button>
+                <button onclick="selectQuickSearch('베아제')" class="tag-chip">베아제</button>
+                <button onclick="selectQuickSearch('지르텍')" class="tag-chip">지르텍</button>
+                <button onclick="selectQuickSearch('아모디핀')" class="tag-chip">아모디핀(혈압약)</button>
+                <button onclick="selectQuickSearch('후시딘')" class="tag-chip">후시딘연고</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 탭 B: 설명서 문장 직접 입력 -->
+          <div id="section-search-text" class="hidden p-6 space-y-4">
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="input-custom-text" class="text-sm font-bold text-slate-700">이해하기 어려운 약품 설명서 또는 처방 안내 문구</label>
+                <button onclick="fillSampleSentence()" class="text-xs text-sky-600 hover:underline font-semibold">예시 문장 채우기</button>
+              </div>
+              <textarea
+                id="input-custom-text"
+                rows="5"
+                placeholder="예: 1일 3회 식후 30분에 경구 투여한다. 소화성궤양 환자에게는 투여하지 말 것. 과민증 발현 시 투여를 중지할 것."
+                class="w-full p-3.5 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 outline-none text-sm leading-relaxed"
+              ></textarea>
+            </div>
+            <button onclick="executeCustomTextAnalysis()" class="w-full py-3.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-base shadow-sm flex items-center justify-center gap-2 transition">
+              <i data-lucide="sparkles" class="w-5 h-5"></i> AI로 쉬운 설명 변환하기
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 3. 사진 업로드 OCR 인식 뷰 -->
+    <!-- ========================================== -->
+    <section id="view-ocr" class="view-panel hidden space-y-6">
+      <div class="max-w-3xl mx-auto space-y-6">
+        <div class="text-center space-y-2">
+          <h2 class="text-2xl font-black text-slate-900">약 봉투 · 설명서 사진(OCR) 인식</h2>
+          <p class="text-sm text-slate-600">스마트폰으로 찍은 약 봉투, 처방전, 의약품 설명서 사진을 올리면 글자를 자동으로 추출합니다.</p>
+        </div>
+
+        <!-- 이미지 드래그&드롭 / 파일 선택 영역 -->
+        <div id="ocr-dropzone" class="card-soft border-2 border-dashed border-sky-300 bg-sky-50/40 hover:bg-sky-50 transition p-8 text-center space-y-4 cursor-pointer" onclick="document.getElementById('file-input').click()">
+          <input type="file" id="file-input" accept="image/*" class="hidden" onchange="handleFileSelect(event)" />
+          <div class="w-16 h-16 rounded-2xl bg-white text-sky-600 shadow-sm mx-auto flex items-center justify-center">
+            <i data-lucide="image-plus" class="w-8 h-8"></i>
+          </div>
+          <div class="space-y-1">
+            <p class="text-base font-bold text-slate-800">여기를 눌러 약 봉투·설명서 사진을 선택하거나 끌어다 놓으세요</p>
+            <p class="text-xs text-slate-500">지원 형식: JPG, PNG, WEBP (글자가 흔들리지 않고 밝게 찍힌 사진일수록 정확합니다)</p>
+          </div>
+          <div class="pt-1 flex justify-center gap-2" onclick="event.stopPropagation()">
+            <button onclick="document.getElementById('file-input').click()" class="px-4 py-2 rounded-lg bg-sky-600 text-white text-xs font-bold hover:bg-sky-700 transition">
+              사진 파일 선택
+            </button>
+            <button onclick="loadSampleImage('tylenol')" class="px-4 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100 transition">
+              가상 처방전 샘플로 테스트
+            </button>
+          </div>
+        </div>
+
+        <!-- 업로드 미리보기 및 OCR 진행 상태 -->
+        <div id="ocr-preview-container" class="hidden card-soft p-6 space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h3 class="font-bold text-base text-slate-800 flex items-center gap-2">
+              <i data-lucide="scan" class="w-5 h-5 text-sky-600"></i> 이미지 텍스트 추출 (OCR)
+            </h3>
+            <button onclick="resetOcr()" class="text-xs text-slate-500 hover:text-rose-600 font-semibold">다른 사진 올리기</button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+            <!-- 이미지 미리보기 -->
+            <div class="rounded-xl overflow-hidden border border-slate-200 bg-slate-100 flex items-center justify-center max-h-72">
+              <img id="ocr-preview-img" src="" alt="업로드된 의약품 이미지" class="max-h-72 object-contain" />
+            </div>
+
+            <!-- 인식 진행률 및 결과 텍스트 -->
+            <div class="space-y-3">
+              <div id="ocr-progress-box" class="space-y-2 p-4 rounded-xl bg-sky-50 border border-sky-100">
+                <div class="flex justify-between text-xs font-bold text-sky-800">
+                  <span id="ocr-status-text">OCR 엔진 준비 중...</span>
+                  <span id="ocr-percent">0%</span>
+                </div>
+                <div class="w-full bg-sky-200 rounded-full h-2 overflow-hidden">
+                  <div id="ocr-progress-bar" class="bg-sky-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <p class="text-[11px] text-slate-500">최초 실행 시 한국어 인식 언어팩 다운로드로 약 5~10초 소요될 수 있습니다.</p>
+              </div>
+
+              <div id="ocr-result-box" class="hidden space-y-3">
+                <label for="ocr-extracted-text" class="block text-xs font-bold text-slate-700">추출된 텍스트 (잘못 인식된 글자가 있다면 직접 수정 가능)</label>
+                <textarea id="ocr-extracted-text" rows="5" class="w-full p-3 rounded-xl border border-slate-300 text-sm focus:border-sky-500 outline-none"></textarea>
+
+                <!-- 매칭된 의약품 알림 -->
+                <div id="ocr-matched-medicines" class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs space-y-1.5">
+                </div>
+
+                <button onclick="analyzeFromOcr()" class="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2 transition">
+                  <i data-lucide="sparkles" class="w-4 h-4"></i> 추출된 내용으로 AI 쉬운 설명 보기
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 4. AI 쉬운 설명 결과 뷰 -->
+    <!-- ========================================== -->
+    <section id="view-result" class="view-panel hidden space-y-6">
+      <div class="max-w-4xl mx-auto space-y-5">
+        <!-- 처방전/약봉투 다중 의약품 선택 바 -->
+        <div id="result-multi-meds-bar" class="hidden card-soft p-4 bg-sky-50/80 border-sky-200 space-y-2">
+          <div class="flex items-center gap-2 text-xs font-bold text-sky-900">
+            <i data-lucide="layers" class="w-4 h-4 text-sky-600"></i>
+            <span id="result-multi-meds-label">처방전·약봉투에서 여러 의약품이 인식되었습니다:</span>
+          </div>
+          <div id="result-multi-meds-list" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- 상단 메타 정보 바 -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <span id="result-model-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-800">
+              AI 쉬운 설명 엔진
+            </span>
+            <span id="result-item-category" class="text-xs font-semibold text-slate-500">의약품 안내</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="navigateTo('compare')" class="px-3.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 flex items-center gap-1.5 transition">
+              <i data-lucide="columns" class="w-3.5 h-3.5"></i> 원문과 나란히 비교
+            </button>
+            <button onclick="navigateTo('search')" class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition">
+              다른 약 찾기
+            </button>
+          </div>
+        </div>
+
+        <!-- 의약품 제목 및 한 줄 핵심 요약 -->
+        <div class="card-soft p-6 sm:p-8 border-l-4 border-l-sky-600 space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <p class="text-xs font-bold text-sky-600 uppercase tracking-wider">Easy Medical Guide</p>
+              <h2 id="result-medicine-title" class="text-2xl sm:text-3xl font-black text-slate-900 mt-0.5">의약품을 선택해 주세요</h2>
+            </div>
+          </div>
+
+          <div class="p-4 sm:p-5 rounded-2xl bg-sky-50/80 border border-sky-100">
+            <p class="text-xs font-bold text-sky-800 mb-1 flex items-center gap-1.5">
+              <i data-lucide="message-circle-heart" class="w-4 h-4"></i> 한눈에 보는 쉬운 요약
+            </p>
+            <p id="result-summary" class="text-base sm:text-lg font-bold text-slate-900 leading-relaxed">
+              상단 '의약품 검색'이나 '사진(OCR) 인식'에서 약품을 선택하면 알기 쉬운 설명이 표시됩니다.
+            </p>
+          </div>
+
+          <!-- 공식 상세 조회 외부 링크 -->
+          <div id="result-external-links" class="hidden flex flex-wrap items-center gap-2 pt-1 text-xs">
+          </div>
+        </div>
+
+        <!-- 3단 핵심 안내 카드 (효능 / 복용법 / 주의사항) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- 주요 효능 -->
+          <div class="card-soft p-6 space-y-3">
+            <h3 class="font-bold text-base text-teal-800 flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-teal-100 text-teal-700 flex items-center justify-center">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+              </span>
+              어디에 효과가 있나요? (주요 효능)
+            </h3>
+            <ul id="result-key-effects" class="space-y-2 text-sm text-slate-700 leading-relaxed">
+            </ul>
+          </div>
+
+          <!-- 올바른 복용법 -->
+          <div class="card-soft p-6 space-y-3">
+            <h3 class="font-bold text-base text-sky-800 flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center">
+                <i data-lucide="clock" class="w-4 h-4"></i>
+              </span>
+              어떻게 복용해야 하나요? (용법·용량)
+            </h3>
+            <p id="result-dosage-text" class="text-sm text-slate-700 leading-relaxed">
+            </p>
+          </div>
+        </div>
+
+        <!-- 반드시 지켜야 할 주의사항 -->
+        <div class="card-soft p-6 border-l-4 border-l-amber-500 bg-amber-50/30 space-y-3">
+          <h3 class="font-bold text-base text-amber-900 flex items-center gap-2">
+            <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600"></i>
+            복용 전 꼭 확인하세요! (주의사항 · 부작용)
+          </h3>
+          <div id="result-warnings" class="space-y-2 text-sm text-slate-800 leading-relaxed">
+          </div>
+        </div>
+
+        <!-- 문서 내 어려운 의학 용어 자동 풀이 -->
+        <div class="card-soft p-6 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-base text-indigo-900 flex items-center gap-2">
+              <i data-lucide="book-a" class="w-5 h-5 text-indigo-600"></i>
+              설명서에 나온 어려운 용어 쉽게 보기
+            </h3>
+            <span class="text-xs text-slate-500">용어를 누르면 자세한 뜻이 나옵니다</span>
+          </div>
+          <div id="result-terms-grid" class="flex flex-wrap gap-2">
+          </div>
+        </div>
+
+        <!-- 의료 면책 고지 -->
+        <div class="p-4 rounded-xl bg-slate-100 border border-slate-200 text-xs text-slate-600 flex items-start gap-2.5 leading-relaxed">
+          <i data-lucide="info" class="w-4 h-4 text-slate-500 shrink-0 mt-0.5"></i>
+          <p>
+            <strong>복약 안전 안내:</strong> 본 서비스의 AI 쉬운 설명은 환자의 이해를 돕기 위한 보조 자료이며, 의사·약사의 전문적인 진료나 복약지도를 대신할 수 없습니다. 증상이 지속되거나 특이 반응이 나타나면 반드시 병·의원 또는 약국에 문의하십시오.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 5. 원문과 쉬운 설명 비교 뷰 -->
+    <!-- ========================================== -->
+    <section id="view-compare" class="view-panel hidden space-y-6">
+      <div class="space-y-2">
+        <h2 class="text-2xl font-black text-slate-900">공식 설명서 원문 ↔ AI 쉬운 설명 비교</h2>
+        <p class="text-sm text-slate-600">
+          왼쪽의 딱딱한 식약처 공식 허가 원문과 오른쪽의 AI 쉬운 설명을 나란히 비교해 보세요.
+          원문의 <span class="underline decoration-dotted decoration-sky-600 font-semibold text-sky-800">밑줄 친 의학 용어</span>를 클릭하면 즉시 쉬운 뜻풀이를 볼 수 있습니다.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- 좌측: 공식 원문 -->
+        <div class="card-soft overflow-hidden flex flex-col">
+          <div class="px-5 py-3.5 bg-slate-800 text-white flex items-center justify-between">
+            <span class="font-bold text-sm flex items-center gap-2">
+              <i data-lucide="file-badge" class="w-4 h-4 text-slate-300"></i> 식약처 의약품안전나라 공식 원문
+            </span>
+            <span class="text-[11px] bg-slate-700 px-2 py-0.5 rounded">원본 텍스트</span>
+          </div>
+          <div class="p-6 space-y-5 text-sm leading-relaxed text-slate-700 flex-1">
+            <div>
+              <h4 class="text-xs font-bold text-slate-400 uppercase mb-1">1. 효능 · 효과 (원문)</h4>
+              <p id="compare-official-efficacy" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200"></p>
+            </div>
+            <div>
+              <h4 class="text-xs font-bold text-slate-400 uppercase mb-1">2. 용법 · 용량 (원문)</h4>
+              <p id="compare-official-dosage" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200"></p>
+            </div>
+            <div>
+              <h4 class="text-xs font-bold text-slate-400 uppercase mb-1">3. 사용상의 주의사항 (원문)</h4>
+              <p id="compare-official-precautions" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 우측: AI 쉬운 설명 -->
+        <div class="card-soft overflow-hidden border-sky-200 flex flex-col">
+          <div class="px-5 py-3.5 bg-gradient-to-r from-sky-600 to-teal-600 text-white flex items-center justify-between">
+            <span class="font-bold text-sm flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-4 h-4 text-amber-200"></i> AI 쉬운 우리말 해설
+            </span>
+            <span class="text-[11px] bg-white/20 px-2 py-0.5 rounded">환자 맞춤형 변환</span>
+          </div>
+          <div class="p-6 space-y-5 text-sm leading-relaxed text-slate-800 flex-1">
+            <div>
+              <h4 class="text-xs font-bold text-sky-600 uppercase mb-1">1. 쉬운 효능 설명</h4>
+              <div id="compare-easy-efficacy" class="p-3.5 rounded-xl bg-sky-50/70 border border-sky-100"></div>
+            </div>
+            <div>
+              <h4 class="text-xs font-bold text-teal-600 uppercase mb-1">2. 쉬운 복용 방법</h4>
+              <div id="compare-easy-dosage" class="p-3.5 rounded-xl bg-teal-50/70 border border-teal-100"></div>
+            </div>
+            <div>
+              <h4 class="text-xs font-bold text-amber-600 uppercase mb-1">3. 쉬운 주의사항 안내</h4>
+              <div id="compare-easy-precautions" class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 6. 데이터 출처 및 신뢰성 안내 뷰 -->
+    <!-- ========================================== -->
+    <section id="view-sources" class="view-panel hidden space-y-6">
+      <div class="max-w-4xl mx-auto space-y-6">
+        <div class="space-y-2">
+          <h2 class="text-2xl font-black text-slate-900">공공 데이터 출처 및 시스템 안내</h2>
+          <p class="text-sm text-slate-600">
+            약속AI는 생성형 AI의 환각(거짓 정보 생성)을 방지하기 위해 공신력 있는 국가 의약품 데이터만을 근거로 설명을 생성합니다.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="card-soft p-5 space-y-2">
+            <span class="text-xs font-bold text-sky-700 bg-sky-50 px-2.5 py-1 rounded-md">공공데이터포털 API</span>
+            <h3 class="font-bold text-base text-slate-900">식약처 의약품개요정보(e약은요)</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              식품의약품안전처가 제공하는 일반인 대상 의약품 효능, 사용법, 주의사항, 보관법 표준 데이터를 활용합니다.
+            </p>
+            <a href="https://nedrug.mfds.go.kr" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-bold text-sky-600 hover:underline pt-1">
+              의약품안전나라 바로가기 <i data-lucide="external-link" class="w-3 h-3"></i>
+            </a>
+          </div>
+
+          <div class="card-soft p-5 space-y-2">
+            <span class="text-xs font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-md">의약품안전나라</span>
+            <h3 class="font-bold text-base text-slate-900">식약처 의약품 허가 상세정보</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              전문의약품 및 일반의약품의 주성분, 성상, 저장방법, 사용기간 등 공식 허가사항 원문을 기반으로 분석합니다.
+            </p>
+            <a href="https://www.data.go.kr" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-bold text-teal-600 hover:underline pt-1">
+              공공데이터포털 바로가기 <i data-lucide="external-link" class="w-3 h-3"></i>
+            </a>
+          </div>
+
+          <div class="card-soft p-5 space-y-2">
+            <span class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-md">의약학 전문기관</span>
+            <h3 class="font-bold text-base text-slate-900">약학정보원 의약품 사전</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              복약지도 핵심 문구와 의약 전문용어(경구, 금기, 부작용 등)의 표준 우리말 순화 기준을 참고합니다.
+            </p>
+            <a href="https://www.health.kr" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 hover:underline pt-1">
+              약학정보원 바로가기 <i data-lucide="external-link" class="w-3 h-3"></i>
+            </a>
+          </div>
+        </div>
+
+        <div class="card-soft p-6 space-y-3 bg-slate-900 text-slate-200">
+          <h3 class="font-bold text-base text-white flex items-center gap-2">
+            <i data-lucide="cpu" class="w-5 h-5 text-sky-400"></i> AI 아키텍처 및 환각(Hallucination) 방지 원칙
+          </h3>
+          <ul class="space-y-2 text-xs sm:text-sm text-slate-300 list-disc list-inside leading-relaxed">
+            <li><strong>검색 증강 생성(RAG) 구조:</strong> AI가 임의로 약 효능을 지어내지 않고, 반드시 식약처 공식 데이터 문맥 안에서만 쉬운 말로 번역·요약합니다.</li>
+            <li><strong>딥러닝 OCR 광학 문자 인식:</strong> Tesseract.js LSTM 딥러닝 엔진으로 브라우저 내에서 안전하게 이미지를 판독하므로 개인 처방전 사진이 외부 서버에 저장되지 않습니다.</li>
+            <li><strong>정보 약자 배려 UI:</strong> 고령자 및 저시력자를 위한 글자 확대, 고대비 색상 반전, 한국어 음성 낭독(Web Speech TTS)을 기본 탑재했습니다.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 푸터 -->
+  <footer class="border-t border-slate-200 bg-white mt-12">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <p>© 2026 약속AI (AI 의약품 정보 쉬운 설명 서비스). 공공 의약품 데이터 기반 복약 안내 프로젝트.</p>
+      <p>데이터 출처: 식품의약품안전처(의약품안전나라) · 공공데이터포털 · 약학정보원</p>
+    </div>
+  </footer>
+
+  <!-- 전문 용어 풀이 팝업 모달 -->
+  <div id="term-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4" onclick="closeTermModal(event)">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 border border-slate-200" onclick="event.stopPropagation()">
+      <div class="flex items-start justify-between">
+        <div>
+          <span id="modal-term-category" class="text-[11px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">의약 전문용어</span>
+          <h3 id="modal-term-name" class="text-xl font-black text-slate-900 mt-1">용어명</h3>
+        </div>
+        <button onclick="closeTermModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-3.5 rounded-xl bg-sky-50 border border-sky-100">
+        <p class="text-xs font-bold text-sky-800 mb-1">쉬운 우리말 뜻</p>
+        <p id="modal-term-simple" class="text-base font-bold text-slate-900"></p>
+      </div>
+      <p id="modal-term-desc" class="text-sm text-slate-600 leading-relaxed"></p>
+      <button onclick="closeTermModal()" class="w-full py-2.5 rounded-xl bg-slate-800 text-white text-sm font-bold hover:bg-slate-700 transition">
+        확인
+      </button>
+    </div>
+  </div>
+
+  <!-- AI API 키 설정 모달 (Gemini + 식약처 공공데이터 API) -->
+  <div id="api-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4" onclick="closeApiModal(event)">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 border border-slate-200 max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">실시간 AI & 식약처 DB 연동</span>
+          <h3 class="text-lg font-black text-slate-900 mt-1">API 키 설정</h3>
+        </div>
+        <button onclick="closeApiModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        API 키가 없어도 <strong>내장 지식베이스 기반 무료 설명 모드</strong>로 즉시 동작합니다. 아래 키를 입력하면 전체 식약처 의약품 조회 및 실시간 AI 요약이 활성화됩니다.
+      </p>
+      <div class="space-y-3">
+        <div>
+          <label for="input-mfds-api-key" class="block text-xs font-bold text-slate-700 mb-1">1. 식약처 e약은요 · 의약품안전나라 API Key (선택)</label>
+          <input type="password" id="input-mfds-api-key" placeholder="공공데이터포털(data.go.kr) 일반 인증키 입력" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-teal-500 outline-none" />
+          <p class="text-[11px] text-slate-400 mt-1">등록 시 내장 DB에 없는 국내 허가 전체 의약품 정보를 실시간으로 불러옵니다.</p>
+        </div>
+        <div>
+          <label for="input-api-key" class="block text-xs font-bold text-slate-700 mb-1">2. Google Gemini API Key (선택)</label>
+          <input type="password" id="input-api-key" placeholder="AIzaSy..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-sky-500 outline-none" />
+          <p class="text-[11px] text-slate-400 mt-1">키는 브라우저 내부(localStorage)에만 저장되며 외부로 전송되지 않습니다.</p>
+        </div>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button onclick="saveApiKey()" class="flex-1 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold transition">
+          저장 및 적용
+        </button>
+        <button onclick="clearApiKey()" class="px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-600 text-sm font-semibold transition">
+          초기화
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 루트 경로용 JavaScript 모듈 로드 (js/ 폴더 제거) -->
+  <script src="medical-terms.js"></script>
+  <script src="medicine-db.js"></script>
+  <script src="ocr.js"></script>
+  <script src="ai-service.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
